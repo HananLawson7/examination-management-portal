@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Admin Dashboard</h1>
+<div class="row g-3">
+  {% for label, value in stats %}
+  <div class="col-12 col-sm-6 col-lg-4">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="card-body">
+        <div class="stat-value">{{ value }}</div>
+        <div class="stat-label">{{ label }}</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
