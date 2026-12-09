@@ -1,12 +1,130 @@
-"""Examiner area. Stage 2 contains only the (placeholder) dashboard."""
-from flask import Blueprint, render_template
+"""Examiner slot management."""
+import sqlite3
+from datetime import date, datetime
 
+from flask import Blueprint, flash, redirect, render_template, request, url_for
+from flask_login import current_user
+
+from database import db_connection
 from helpers import role_required
 
 bp = Blueprint("examiner", __name__, url_prefix="/examiner")
 
 
+def _today():
+    return date.today().isoformat()
+
+
 @bp.route("/")
 @role_required("examiner")
 def dashboard():
-    return render_template("examiner/dashboard.html")
+    with db_connection() as conn:
+        assigned = conn.execute("""
+            SELECT COUNT(*) FROM examiner_assignments
+            WHERE examiner_id=? AND is_active=1
+        """, (current_user.id,)).fetchone()[0]
+        slots = conn.execute(
+            "SELECT COUNT(*) FROM slots WHERE examiner_id=? AND status!='Cancelled'",
+            (current_user.id,)
+        ).fetchone()[0]
+        booked = conn.execute("""
+            SELECT COUNT(*) FROM bookings b JOIN slots s ON s.id=b.slot_id
+            WHERE s.examiner_id=? AND b.status='Booked'
+        """, (current_user.id,)).fetchone()[0]
+        pending = conn.execute("""
+            SELECT COUNT(*) FROM bookings b JOIN slots s ON s.id=b.slot_id
+            LEFT JOIN evaluations e ON e.booking_id=b.id
+            WHERE s.examiner_id=? AND b.status='Booked' AND e.id IS NULL
+        """, (current_user.id,)).fetchone()[0]
+    stats = [
+        ("Assigned Examinations", assigned),
+        ("Created Slots", slots),
+        ("Students Booked", booked),
+        ("Pending Evaluations", pending),
+    ]
+    return render_template("examiner/dashboard.html", stats=stats)
+
+
+@bp.route("/slots", methods=["GET", "POST"])
+@role_required("examiner")
+def slots():
+    if request.method == "POST":
+        try:
+            exam_id = int(request.form.get("exam_id", ""))
+            slot_date = request.form.get("slot_date", "").strip()
+            start_time = request.form.get("start_time", "").strip()
+            end_time = request.form.get("end_time", "").strip()
+            capacity = int(request.form.get("capacity", ""))
+            if capacity < 1 or capacity > 100:
+                raise ValueError("Capacity must be between 1 and 100.")
+            if not slot_date or not start_time or not end_time or end_time <= start_time:
+                raise ValueError("Enter a valid date and a start time earlier than the end time.")
+            date.fromisoformat(slot_date)
+            with db_connection() as conn:
+                exam = conn.execute("""
+                    SELECT e.* FROM examinations e
+                    JOIN examiner_assignments ea ON ea.exam_id=e.id
+                    WHERE e.id=? AND ea.examiner_id=? AND ea.is_active=1
+                """, (exam_id, current_user.id)).fetchone()
+                if exam is None:
+                    raise ValueError("You are not actively assigned to that examination.")
+                if exam["status"] != "Slot Creation":
+                    raise ValueError("The examination must be in Slot Creation status.")
+                if not exam["slot_create_start"] <= slot_date <= exam["slot_create_end"]:
+                    raise ValueError("The slot date must be within the examination's slot-creation window.")
+                overlap = conn.execute("""
+                    SELECT 1 FROM slots
+                    WHERE examiner_id=? AND slot_date=? AND status!='Cancelled'
+                      AND start_time < ? AND end_time > ?
+                """, (current_user.id, slot_date, end_time, start_time)).fetchone()
+                if overlap:
+                    raise ValueError("This time overlaps another slot assigned to you.")
+                conn.execute("""
+                    INSERT INTO slots
+                    (exam_id, examiner_id, slot_date, start_time, end_time, capacity, available_seats, status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 'Available')
+                """, (exam_id, current_user.id, slot_date, start_time, end_time, capacity, capacity))
+            flash("Examination slot created.", "success")
+            return redirect(url_for("examiner.slots"))
+        except (ValueError, sqlite3.IntegrityError) as exc:
+            flash(str(exc) or "Could not create the slot.", "danger")
+
+    with db_connection() as conn:
+        exams = conn.execute("""
+            SELECT e.id, e.name, e.slot_create_start, e.slot_create_end
+            FROM examinations e
+            JOIN examiner_assignments ea ON ea.exam_id=e.id
+            WHERE ea.examiner_id=? AND ea.is_active=1 AND e.status='Slot Creation'
+            ORDER BY e.name
+        """, (current_user.id,)).fetchall()
+        rows = conn.execute("""
+            SELECT s.*, e.name AS exam_name
+            FROM slots s JOIN examinations e ON e.id=s.exam_id
+            WHERE s.examiner_id=? ORDER BY s.slot_date, s.start_time
+        """, (current_user.id,)).fetchall()
+    return render_template("examiner/slots.html", exams=exams, slots=rows)
+
+
+@bp.route("/slots/<int:slot_id>/cancel", methods=["POST"])
+@role_required("examiner")
+def cancel_slot(slot_id):
+    with db_connection() as conn:
+        slot = conn.execute(
+            "SELECT * FROM slots WHERE id=? AND examiner_id=?",
+            (slot_id, current_user.id)
+        ).fetchone()
+        if slot is None:
+            flash("Slot not found.", "warning")
+        elif slot["status"] in ("Cancelled", "Completed"):
+            flash("This slot cannot be cancelled.", "warning")
+        else:
+            active = conn.execute(
+                "SELECT COUNT(*) FROM bookings WHERE slot_id=? AND status='Booked'",
+                (slot_id,)
+            ).fetchone()[0]
+            if active:
+                flash("This slot has active bookings. Contact the administrator before cancelling it.", "warning")
+            else:
+                conn.execute("UPDATE slots SET status='Cancelled' WHERE id=?", (slot_id,))
+                flash("Slot cancelled.", "success")
+    return redirect(url_for("examiner.slots"))

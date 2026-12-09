@@ -15,6 +15,11 @@
 <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.examiners') }}">Examiners</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.slots') }}">Slots</a></li>
 <li class="nav-item"><a class="nav-link" href="{{ url_for('admin.bookings') }}">Bookings</a></li>
+{% elif current_user.role=='examiner' %}
+<li class="nav-item"><a class="nav-link" href="{{ url_for('examiner.slots') }}">My Slots</a></li>
+{% elif current_user.role=='student' %}
+<li class="nav-item"><a class="nav-link" href="{{ url_for('student.exams') }}">Examinations</a></li>
+<li class="nav-item"><a class="nav-link" href="{{ url_for('student.my_bookings') }}">My Bookings</a></li>
 {% endif %}{% endif %}</ul>
 <div class="d-flex align-items-center gap-2">{% if current_user.is_authenticated %}
 <span class="navbar-text text-light">{{ current_user.name }}</span><span class="badge text-bg-secondary">{{ current_user.role|capitalize }}</span>

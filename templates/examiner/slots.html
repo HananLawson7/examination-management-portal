@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}My Examination Slots{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+  <h1 class="h3 mb-0">My Examination Slots</h1>
+</div>
+<div class="card shadow-sm mb-4"><div class="card-body">
+<h2 class="h5">Create a slot</h2>
+{% if exams %}
+<form method="post" class="row g-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="col-12 col-md-6"><label class="form-label" for="exam_id">Assigned examination</label>
+    <select class="form-select" id="exam_id" name="exam_id" required>
+      {% for exam in exams %}<option value="{{ exam.id }}">{{ exam.name }} ({{ exam.slot_create_start }} to {{ exam.slot_create_end }})</option>{% endfor %}
+    </select></div>
+  <div class="col-12 col-md-3"><label class="form-label" for="slot_date">Slot date</label><input class="form-control" type="date" id="slot_date" name="slot_date" required></div>
+  <div class="col-6 col-md-3"><label class="form-label" for="capacity">Capacity</label><input class="form-control" type="number" id="capacity" name="capacity" min="1" max="100" value="1" required></div>
+  <div class="col-6 col-md-3"><label class="form-label" for="start_time">Start time</label><input class="form-control" type="time" id="start_time" name="start_time" required></div>
+  <div class="col-6 col-md-3"><label class="form-label" for="end_time">End time</label><input class="form-control" type="time" id="end_time" name="end_time" required></div>
+  <div class="col-12"><button class="btn btn-primary" type="submit">Create slot</button></div>
+</form>
+{% else %}
+<p class="text-muted mb-0">No assigned examinations are currently in Slot Creation status and within their setup workflow. Ask the administrator to assign you and set the examination status to Slot Creation.</p>
+{% endif %}
+</div></div>
+<div class="card shadow-sm"><div class="card-body">
+<h2 class="h5">Slots assigned to me</h2>
+{% if slots %}
+<div class="table-responsive"><table class="table table-striped align-middle">
+<thead><tr><th>Examination</th><th>Date</th><th>Time</th><th>Seats</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for slot in slots %}<tr>
+<td>{{ slot.exam_name }}</td><td>{{ slot.slot_date }}</td><td>{{ slot.start_time }}–{{ slot.end_time }}</td>
+<td>{{ slot.available_seats }}/{{ slot.capacity }}</td><td>{{ slot.status }}</td><td>
+{% if slot.status not in ['Cancelled','Completed'] and slot.available_seats == slot.capacity %}
+<form method="post" action="{{ url_for('examiner.cancel_slot', slot_id=slot.id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button></form>
+{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{% else %}<p class="text-muted mb-0">No slots created yet.</p>{% endif %}
+</div></div>
+{% endblock %}

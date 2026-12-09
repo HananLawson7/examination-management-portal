@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}My Bookings{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">My Bookings</h1>
+{% if bookings %}
+<div class="card shadow-sm"><div class="card-body"><div class="table-responsive"><table class="table table-striped align-middle">
+<thead><tr><th>Examination</th><th>Date</th><th>Time</th><th>Examiner</th><th>Status</th><th></th></tr></thead>
+<tbody>{% for booking in bookings %}<tr>
+<td>{{ booking.course_code }} · {{ booking.exam_name }}</td><td>{{ booking.slot_date }}</td>
+<td>{{ booking.start_time }}–{{ booking.end_time }}</td><td>{{ booking.examiner_name }}</td><td>{{ booking.status }}</td><td>
+{% if booking.status == 'Booked' and booking.slot_date >= today and booking.slot_status not in ['Cancelled','Completed'] %}
+<form method="post" action="{{ url_for('student.cancel_booking', booking_id=booking.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger" type="submit">Cancel booking</button></form>
+{% endif %}</td></tr>{% endfor %}</tbody></table></div></div></div>
+{% else %}<div class="alert alert-info">You have no bookings yet.</div>{% endif %}
+<a class="btn btn-primary mt-3" href="{{ url_for('student.exams') }}">Browse examinations</a>
+{% endblock %}
