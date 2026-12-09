@@ -281,3 +281,26 @@ def bookings():
             e.name AS exam_name FROM slots s JOIN examinations e ON e.id=s.exam_id
             WHERE s.available_seats>0 AND s.status='Available' ORDER BY s.slot_date,s.start_time""").fetchall()
     return render_template("admin/bookings.html", bookings=rows, slots=available_slots, q=q)
+
+# STAGE 5
+
+@bp.route('/results',methods=['GET','POST'])
+@role_required('admin')
+def results():
+    with db_connection() as conn:
+        if request.method=='POST':
+            conn.execute('BEGIN IMMEDIATE')
+            eid=request.form.get('exam_id',type=int)
+            action=request.form.get('action')
+            exam=conn.execute('SELECT * FROM examinations WHERE id=?',(eid,)).fetchone()
+            if not exam or action not in ('publish','unpublish'):
+                return 'Invalid request',400
+            pending=conn.execute("SELECT COUNT(*) FROM bookings b LEFT JOIN evaluations ev ON ev.booking_id=b.id WHERE b.exam_id=? AND b.status IN ('Booked','Completed') AND ev.id IS NULL",(eid,)).fetchone()[0]
+            if action=='publish' and (pending or exam['status'] not in ('Closed','Completed')):
+                flash('Close booking and complete all evaluations before publishing.','warning')
+            else:
+                conn.execute('UPDATE examinations SET results_published=? WHERE id=?',(int(action=='publish'),eid))
+                flash('Publication updated.','success')
+            return redirect(url_for('admin.results'))
+        rows=conn.execute("SELECT e.*, (SELECT COUNT(*) FROM bookings b LEFT JOIN evaluations ev ON ev.booking_id=b.id WHERE b.exam_id=e.id AND b.status IN ('Booked','Completed') AND ev.id IS NULL) AS pending FROM examinations e").fetchall()
+    return render_template('admin/results.html',rows=rows)

@@ -187,3 +187,13 @@ def cancel_booking(booking_id):
     except (ValueError, sqlite3.IntegrityError) as exc:
         flash(str(exc) or "Could not cancel the booking.", "danger")
     return redirect(url_for("student.my_bookings"))
+
+# STAGE 5
+
+@bp.route('/results')
+@role_required('student')
+def results():
+    with db_connection() as conn:
+        rows=conn.execute("SELECT ev.*,e.name AS exam,e.max_marks FROM evaluations ev JOIN bookings b ON b.id=ev.booking_id JOIN examinations e ON e.id=b.exam_id WHERE b.student_id=? AND e.results_published=1 AND b.status='Completed'",(current_user.id,)).fetchall()
+        details={r['id']:conn.execute('SELECT r.criterion,r.max_marks,es.marks FROM evaluation_scores es JOIN rubrics r ON r.id=es.rubric_id WHERE es.evaluation_id=?',(r['id'],)).fetchall() for r in rows}
+    return render_template('student/results.html',rows=rows,details=details)

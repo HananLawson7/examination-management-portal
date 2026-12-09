@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Student Dashboard{% endblock %}
-{% block content %}
+{% block content %}<a class="btn btn-outline-primary mb-3" href="{{ url_for('student.results') }}">Results</a>
 <h1 class="h3 mb-1">Student Dashboard</h1>
 <p class="text-muted">Welcome, {{ current_user.name }}.</p>
 <div class="row g-3 mb-4">

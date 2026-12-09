@@ -128,3 +128,44 @@ def cancel_slot(slot_id):
                 conn.execute("UPDATE slots SET status='Cancelled' WHERE id=?", (slot_id,))
                 flash("Slot cancelled.", "success")
     return redirect(url_for("examiner.slots"))
+
+# STAGE 5
+
+@bp.route('/evaluations')
+@role_required('examiner')
+def evaluations():
+    with db_connection() as conn:
+        rows=conn.execute("SELECT b.id,u.name AS student,e.name AS exam,ev.id AS evaluated FROM bookings b JOIN slots s ON s.id=b.slot_id JOIN users u ON u.id=b.student_id JOIN examinations e ON e.id=b.exam_id LEFT JOIN evaluations ev ON ev.booking_id=b.id WHERE s.examiner_id=? AND b.status IN ('Booked','Completed')",(current_user.id,)).fetchall()
+    return render_template('examiner/evaluations.html',rows=rows)
+
+@bp.route('/evaluations/<int:booking_id>',methods=['GET','POST'])
+@role_required('examiner')
+def evaluate_booking(booking_id):
+    import math
+    with db_connection() as conn:
+        if request.method=='POST':
+            conn.execute('BEGIN IMMEDIATE')
+        b=conn.execute("SELECT b.*,e.name AS exam,e.max_marks,e.results_published FROM bookings b JOIN slots s ON s.id=b.slot_id JOIN examinations e ON e.id=b.exam_id WHERE b.id=? AND s.examiner_id=? AND b.status IN ('Booked','Completed')",(booking_id,current_user.id)).fetchone()
+        if not b:
+            return 'Forbidden',403
+        rubrics=conn.execute('SELECT * FROM rubrics WHERE exam_id=?',(b['exam_id'],)).fetchall()
+        ev=conn.execute('SELECT * FROM evaluations WHERE booking_id=?',(booking_id,)).fetchone()
+        scores={r['rubric_id']:r['marks'] for r in conn.execute('SELECT es.* FROM evaluation_scores es JOIN evaluations ev ON ev.id=es.evaluation_id WHERE ev.booking_id=?',(booking_id,))}
+        if request.method=='POST':
+            if b['results_published']:
+                return 'Published results are locked',409
+            try:
+                marks={r['id']:float(request.form.get('score_'+str(r['id']),'')) for r in rubrics}
+                if not rubrics or any(not math.isfinite(marks[r['id']]) or not 0<=marks[r['id']]<=r['max_marks'] for r in rubrics) or sum(marks.values())>b['max_marks']:
+                    raise ValueError()
+            except ValueError:
+                flash('Invalid rubric marks.','danger')
+                return redirect(url_for('examiner.evaluate_booking',booking_id=booking_id))
+            conn.execute('INSERT INTO evaluations(booking_id,examiner_id,total_marks,remarks) VALUES(?,?,?,?) ON CONFLICT(booking_id) DO UPDATE SET total_marks=excluded.total_marks,remarks=excluded.remarks,evaluated_at=CURRENT_TIMESTAMP',(booking_id,current_user.id,sum(marks.values()),request.form.get('remarks','')[:2000]))
+            eid=conn.execute('SELECT id FROM evaluations WHERE booking_id=?',(booking_id,)).fetchone()[0]
+            conn.execute('DELETE FROM evaluation_scores WHERE evaluation_id=?',(eid,))
+            conn.executemany('INSERT INTO evaluation_scores(evaluation_id,rubric_id,marks) VALUES(?,?,?)',[(eid,k,v) for k,v in marks.items()])
+            conn.execute("UPDATE bookings SET status='Completed' WHERE id=?",(booking_id,))
+            flash('Evaluation saved.','success')
+            return redirect(url_for('examiner.evaluations'))
+    return render_template('examiner/evaluate.html',b=b,rubrics=rubrics,ev=ev,scores=scores)

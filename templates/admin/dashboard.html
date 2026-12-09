@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard{% endblock %}
-{% block content %}
+{% block content %}<a class="btn btn-outline-primary mb-3" href="{{ url_for('admin.results') }}">Results</a>
 <h1 class="h3 mb-3">Admin Dashboard</h1>
 {% if pending %}<div class="alert alert-warning">{{ pending }} examiner approval request(s) pending. <a href="{{ url_for('admin.examiners') }}">Review now</a></div>{% endif %}
 <div class="row g-3 mb-4">
