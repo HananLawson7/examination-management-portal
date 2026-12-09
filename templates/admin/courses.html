@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block title %}Courses{% endblock %}{% block content %}
+<h1 class="h3 mb-3">Course Management</h1>
+<div class="card mb-4"><div class="card-body"><h2 class="h5">Add course</h2>
+<form method="post" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="col-md-3"><label class="form-label">Course code</label><input class="form-control" name="code" required maxlength="30"></div>
+<div class="col-md-4"><label class="form-label">Course name</label><input class="form-control" name="name" required maxlength="120"></div>
+<div class="col-md-5"><label class="form-label">Description</label><input class="form-control" name="description"></div>
+<div class="col-12"><button class="btn btn-primary">Create course</button></div></form></div></div>
+<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Code</th><th>Name</th><th>Description</th><th>Status</th><th>Exams</th><th></th></tr></thead><tbody>
+{% for c in courses %}<tr><td>{{ c.code }}</td><td>{{ c.name }}</td><td>{{ c.description or '—' }}</td><td>{{ c.status }}</td><td>{{ c.exam_count }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('admin.edit_course',course_id=c.id) }}">Edit</a></td></tr>{% else %}<tr><td colspan="6">No courses yet.</td></tr>{% endfor %}
+</tbody></table></div><a href="{{ url_for('admin.dashboard') }}">Back to dashboard</a>{% endblock %}

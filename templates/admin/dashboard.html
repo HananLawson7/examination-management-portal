@@ -1,17 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Admin Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Admin Dashboard</h1>
+<h1 class="h3 mb-3">Admin Dashboard</h1>
+{% if pending %}<div class="alert alert-warning">{{ pending }} examiner approval request(s) pending. <a href="{{ url_for('admin.examiners') }}">Review now</a></div>{% endif %}
+<div class="row g-3 mb-4">
+{% for label,value in stats %}
+<div class="col-12 col-sm-6 col-lg-4"><div class="card stat-card shadow-sm h-100"><div class="card-body"><div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div></div></div></div>
+{% endfor %}
+</div>
+<h2 class="h5">Management</h2>
 <div class="row g-3">
-  {% for label, value in stats %}
-  <div class="col-12 col-sm-6 col-lg-4">
-    <div class="card stat-card shadow-sm h-100">
-      <div class="card-body">
-        <div class="stat-value">{{ value }}</div>
-        <div class="stat-label">{{ label }}</div>
-      </div>
-    </div>
-  </div>
-  {% endfor %}
+{% for label,endpoint in [('Courses','admin.courses'),('Examinations','admin.exams'),('Examiner approvals & assignments','admin.examiners'),('All examination slots','admin.slots'),('All bookings','admin.bookings')] %}
+<div class="col-12 col-md-6 col-lg-4"><a class="btn btn-outline-primary w-100 py-3" href="{{ url_for(endpoint) }}">{{ label }}</a></div>
+{% endfor %}
 </div>
 {% endblock %}
