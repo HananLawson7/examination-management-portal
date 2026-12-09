@@ -1,7 +1,12 @@
+# Python / environment
 venv/
+.venv/
 __pycache__/
 *.pyc
-.env
-instance/*.db
-.pytest_cache/
+
+# Local database (created by database.py)
+instance/
+*.db
+
+# Editor
 .vscode/
