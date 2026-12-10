@@ -304,3 +304,60 @@ def results():
             return redirect(url_for('admin.results'))
         rows=conn.execute("SELECT e.*, (SELECT COUNT(*) FROM bookings b LEFT JOIN evaluations ev ON ev.booking_id=b.id WHERE b.exam_id=e.id AND b.status IN ('Booked','Completed') AND ev.id IS NULL) AS pending FROM examinations e").fetchall()
     return render_template('admin/results.html',rows=rows)
+
+# STAGE 6
+from datetime import date, datetime
+
+@bp.route("/booking-management", methods=["GET","POST"])
+@role_required("admin")
+def booking_management():
+    with db_connection() as conn:
+        if request.method == "POST":
+            conn.execute("BEGIN IMMEDIATE")
+            bid=request.form.get("booking_id",type=int)
+            sid=request.form.get("slot_id",type=int)
+            b=conn.execute("SELECT b.*,e.results_published FROM bookings b JOIN examinations e ON e.id=b.exam_id WHERE b.id=?",(bid,)).fetchone()
+            s=conn.execute("SELECT * FROM slots WHERE id=?",(sid,)).fetchone()
+            if not b or not s or b["status"]!="Booked" or b["results_published"] or s["exam_id"]!=b["exam_id"] or s["status"]!="Available" or s["available_seats"]<=0 or s["id"]==b["slot_id"] or s["slot_date"]<date.today().isoformat():
+                flash("Invalid rescheduling request.","danger")
+            else:
+                conn.execute("UPDATE bookings SET status='Cancelled',cancelled_at=CURRENT_TIMESTAMP WHERE id=?",(bid,))
+                conn.execute("UPDATE slots SET available_seats=available_seats+1,status=CASE WHEN status='Full' THEN 'Available' ELSE status END WHERE id=?",(b["slot_id"],))
+                conn.execute("UPDATE slots SET available_seats=available_seats-1,status=CASE WHEN available_seats=1 THEN 'Full' ELSE 'Available' END WHERE id=?",(sid,))
+                conn.execute("INSERT INTO bookings(student_id,slot_id,exam_id,rescheduled_from_slot_id) VALUES(?,?,?,?)",(b["student_id"],sid,b["exam_id"],b["slot_id"]))
+                flash("Booking rescheduled; original booking retained in history.","success")
+            return redirect(url_for("admin.booking_management"))
+        rows=conn.execute("SELECT b.*,u.name AS student,e.name AS exam FROM bookings b JOIN users u ON u.id=b.student_id JOIN examinations e ON e.id=b.exam_id WHERE b.status='Booked' AND e.results_published=0").fetchall()
+        slots=conn.execute("SELECT s.*,u.name AS examiner FROM slots s JOIN users u ON u.id=s.examiner_id WHERE s.status='Available' AND s.available_seats>0 AND s.slot_date>=?",(date.today().isoformat(),)).fetchall()
+    return render_template("admin/booking_management.html",rows=rows,slots=slots)
+
+@bp.route("/slot-reassignment",methods=["GET","POST"])
+@role_required("admin")
+def slot_reassignment():
+    with db_connection() as conn:
+        if request.method=="POST":
+            conn.execute("BEGIN IMMEDIATE")
+            sid=request.form.get("slot_id",type=int)
+            uid=request.form.get("examiner_id",type=int)
+            s=conn.execute("SELECT s.*,e.results_published FROM slots s JOIN examinations e ON e.id=s.exam_id WHERE s.id=?",(sid,)).fetchone()
+            valid=s and conn.execute("SELECT 1 FROM examiner_assignments a JOIN users u ON u.id=a.examiner_id WHERE a.exam_id=? AND a.examiner_id=? AND a.is_active=1 AND u.role='examiner' AND u.status='active'",(s["exam_id"],uid)).fetchone()
+            evaluated=s and conn.execute("SELECT 1 FROM evaluations ev JOIN bookings b ON b.id=ev.booking_id WHERE b.slot_id=?",(sid,)).fetchone()
+            overlap=s and conn.execute("SELECT 1 FROM slots WHERE examiner_id=? AND id!=? AND slot_date=? AND status!='Cancelled' AND start_time<? AND end_time>?",(uid,sid,s["slot_date"],s["end_time"],s["start_time"])).fetchone()
+            if not valid or evaluated or overlap or s["results_published"] or s["status"] not in ("Available","Full") or s["slot_date"]<date.today().isoformat():
+                flash("Reassignment rejected: check assignment, overlap, date and evaluation status.","danger")
+            else:
+                conn.execute("UPDATE slots SET examiner_id=? WHERE id=?",(uid,sid))
+                flash("Slot examiner reassigned.","success")
+            return redirect(url_for("admin.slot_reassignment"))
+        rows=conn.execute("SELECT s.*,e.name AS exam,u.name AS examiner FROM slots s JOIN examinations e ON e.id=s.exam_id JOIN users u ON u.id=s.examiner_id WHERE s.status IN ('Available','Full') AND e.results_published=0").fetchall()
+        assignments=conn.execute("SELECT a.exam_id,u.id,u.name FROM examiner_assignments a JOIN users u ON u.id=a.examiner_id WHERE a.is_active=1 AND u.status='active' AND u.role='examiner'").fetchall()
+    return render_template("admin/slot_reassignment.html",rows=rows,assignments=assignments)
+
+@bp.route("/directory")
+@role_required("admin")
+def directory():
+    q=request.args.get("q","").strip()
+    with db_connection() as conn:
+        rows=conn.execute("SELECT name,email,role,status FROM users WHERE role IN ('student','examiner') AND (name LIKE ? OR email LIKE ?) ORDER BY name",("%"+q+"%","%"+q+"%")).fetchall()
+        exams=conn.execute("SELECT e.name,e.status,c.code FROM examinations e JOIN courses c ON c.id=e.course_id WHERE e.name LIKE ? OR c.code LIKE ?",("%"+q+"%","%"+q+"%")).fetchall()
+    return render_template("admin/directory.html",rows=rows,exams=exams,q=q)

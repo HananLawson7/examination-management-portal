@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block content %}<a class="btn btn-outline-primary mb-3" href="{{ url_for('student.results') }}">Results</a>
+<h1 class="h3 mb-1">Student Dashboard</h1>
+<p class="text-muted">Welcome, {{ current_user.name }}.</p>
+<div class="row g-3 mb-4">
+{% for label, value in stats %}
+  <div class="col-12 col-sm-6 col-lg-4">
+    <div class="card stat-card shadow-sm h-100"><div class="card-body">
+      <div class="stat-value">{{ value }}</div><div class="stat-label">{{ label }}</div>
+    </div></div>
+  </div>
+{% endfor %}
+</div>
+<div class="d-flex gap-2 flex-wrap">
+<a class="btn btn-primary" href="{{ url_for('student.exams') }}">Browse examinations</a>
+<a class="btn btn-outline-primary" href="{{ url_for('student.my_bookings') }}">My bookings</a>
+</div>
+{% endblock %}

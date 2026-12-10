@@ -197,3 +197,31 @@ def results():
         rows=conn.execute("SELECT ev.*,e.name AS exam,e.max_marks FROM evaluations ev JOIN bookings b ON b.id=ev.booking_id JOIN examinations e ON e.id=b.exam_id WHERE b.student_id=? AND e.results_published=1 AND b.status='Completed'",(current_user.id,)).fetchall()
         details={r['id']:conn.execute('SELECT r.criterion,r.max_marks,es.marks FROM evaluation_scores es JOIN rubrics r ON r.id=es.rubric_id WHERE es.evaluation_id=?',(r['id'],)).fetchall() for r in rows}
     return render_template('student/results.html',rows=rows,details=details)
+
+# STAGE 6
+from datetime import date, datetime
+
+@bp.route("/profile",methods=["GET","POST"])
+@role_required("student")
+def profile():
+    with db_connection() as conn:
+        if request.method=="POST":
+            name=request.form.get("name","").strip()
+            phone=request.form.get("phone","").strip()
+            department=request.form.get("department","").strip()
+            if not name or len(name)>120 or len(phone)>30 or len(department)>120:
+                flash("Invalid profile details.","danger")
+            else:
+                conn.execute("UPDATE users SET name=?,phone=?,department=? WHERE id=?",(name,phone,department,current_user.id))
+                flash("Profile updated.","success")
+            return redirect(url_for("student.profile"))
+        user=conn.execute("SELECT * FROM users WHERE id=?",(current_user.id,)).fetchone()
+    return render_template("student/profile.html",user=user)
+
+@bp.route("/exam-search")
+@role_required("student")
+def exam_search():
+    q=request.args.get("q","").strip()
+    with db_connection() as conn:
+        rows=conn.execute("SELECT e.*,c.code,c.name AS course FROM examinations e JOIN courses c ON c.id=e.course_id WHERE e.status='Booking Open' AND (e.name LIKE ? OR c.code LIKE ? OR c.name LIKE ?)",tuple(["%"+q+"%"]*3)).fetchall()
+    return render_template("student/exam_search.html",rows=rows,q=q)

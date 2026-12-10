@@ -1,4 +1,4 @@
-"""Examiner slot management."""
+﻿"""Examiner slot management."""
 import sqlite3
 from datetime import date, datetime
 
@@ -72,6 +72,9 @@ def slots():
                     raise ValueError("The examination must be in Slot Creation status.")
                 if not exam["slot_create_start"] <= slot_date <= exam["slot_create_end"]:
                     raise ValueError("The slot date must be within the examination's slot-creation window.")
+                duration = (datetime.strptime(end_time, "%H:%M") - datetime.strptime(start_time, "%H:%M")).total_seconds() / 60
+                if duration != exam["duration_minutes"]:
+                    raise ValueError("Slot duration must match the examination duration.")
                 overlap = conn.execute("""
                     SELECT 1 FROM slots
                     WHERE examiner_id=? AND slot_date=? AND status!='Cancelled'
@@ -169,3 +172,38 @@ def evaluate_booking(booking_id):
             flash('Evaluation saved.','success')
             return redirect(url_for('examiner.evaluations'))
     return render_template('examiner/evaluate.html',b=b,rubrics=rubrics,ev=ev,scores=scores)
+
+# STAGE 6
+from datetime import date, datetime
+
+@bp.route("/slot-editing",methods=["GET","POST"])
+@role_required("examiner")
+def slot_editing():
+    with db_connection() as conn:
+        if request.method=="POST":
+            conn.execute("BEGIN IMMEDIATE")
+            sid=request.form.get("slot_id",type=int)
+            capacity=request.form.get("capacity",type=int)
+            day=request.form.get("slot_date","")
+            start=request.form.get("start_time","")
+            end=request.form.get("end_time","")
+            s=conn.execute("SELECT s.*,e.status AS exam_status,e.slot_create_start,e.slot_create_end,e.duration_minutes FROM slots s JOIN examinations e ON e.id=s.exam_id WHERE s.id=? AND s.examiner_id=?",(sid,current_user.id)).fetchone()
+            today=date.today().isoformat()
+            try:
+                duration=(datetime.strptime(end,"%H:%M")-datetime.strptime(start,"%H:%M")).total_seconds()/60
+                date.fromisoformat(day)
+                valid=bool(s and capacity and capacity>0 and day>=today and duration==s["duration_minutes"])
+            except ValueError:
+                valid=False
+            assigned=s and conn.execute("SELECT 1 FROM examiner_assignments WHERE exam_id=? AND examiner_id=? AND is_active=1",(s["exam_id"],current_user.id)).fetchone()
+            booked=s and conn.execute("SELECT 1 FROM bookings WHERE slot_id=? AND status IN ('Booked','Completed')",(sid,)).fetchone()
+            overlap=conn.execute("SELECT 1 FROM slots WHERE examiner_id=? AND id!=? AND slot_date=? AND status!='Cancelled' AND start_time<? AND end_time>?",(current_user.id,sid,day,end,start)).fetchone()
+            if not valid or not assigned or booked or overlap or s["status"]!="Available" or s["exam_status"]!="Slot Creation" or not s["slot_create_start"]<=today<=s["slot_create_end"]:
+                flash("Cannot edit slot: check timing, duration, assignment, overlap and bookings.","danger")
+            else:
+                conn.execute("UPDATE slots SET slot_date=?,start_time=?,end_time=?,capacity=?,available_seats=? WHERE id=?",(day,start,end,capacity,capacity,sid))
+                flash("Slot updated.","success")
+            return redirect(url_for("examiner.slot_editing"))
+        rows=conn.execute("SELECT s.*,e.name AS exam FROM slots s JOIN examinations e ON e.id=s.exam_id WHERE s.examiner_id=? AND s.status='Available'",(current_user.id,)).fetchall()
+    return render_template("examiner/slot_editing.html",rows=rows)
+
