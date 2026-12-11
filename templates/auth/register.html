@@ -6,34 +6,43 @@
     <div class="card-body p-4">
       <h1 class="h4 mb-1">Register as {{ role|capitalize }}</h1>
       {% if role == 'examiner' %}
-        <p class="text-muted small">Examiner accounts must be approved by the Admin before you can access the dashboard.</p>
+      <p class="text-muted small">Examiner accounts must be approved by the Admin before you can access the dashboard.
+      </p>
       {% endif %}
       <form method="post" action="{{ url_for('auth.register', role=role) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <div class="mb-3">
           <label for="name" class="form-label">Full name</label>
-          <input type="text" class="form-control" id="name" name="name" maxlength="100" required value="{{ form.get('name', '') }}">
+          <input type="text" class="form-control" id="name" name="name" maxlength="100" required
+            value="{{ form.get('name', '') }}">
         </div>
         <div class="mb-3">
           <label for="email" class="form-label">Email</label>
-          <input type="email" class="form-control" id="email" name="email" maxlength="150" required autocomplete="username" value="{{ form.get('email', '') }}">
+          <input type="email" class="form-control" id="email" name="email" maxlength="150" required
+            autocomplete="username" value="{{ form.get('email', '') }}">
         </div>
         <div class="mb-3">
-          <label for="phone" class="form-label">Phone {% if role == 'student' %}<span class="text-muted">(optional)</span>{% endif %}</label>
-          <input type="tel" class="form-control" id="phone" name="phone" maxlength="20" value="{{ form.get('phone', '') }}">
+          <label for="phone" class="form-label">Phone {% if role == 'student' %}<span
+              class="text-muted">(optional)</span>{% endif %}</label>
+          <input type="tel" class="form-control" id="phone" name="phone" maxlength="20"
+            value="{{ form.get('phone', '') }}">
         </div>
         <div class="mb-3">
-          <label for="department" class="form-label">Department {% if role == 'student' %}<span class="text-muted">(optional)</span>{% endif %}</label>
-          <input type="text" class="form-control" id="department" name="department" maxlength="100" {% if role == 'examiner' %}required{% endif %} value="{{ form.get('department', '') }}">
+          <label for="department" class="form-label">Department {% if role == 'student' %}<span
+              class="text-muted">(optional)</span>{% endif %}</label>
+          <input type="text" class="form-control" id="department" name="department" maxlength="100" {% if
+            role=='examiner' %}required{% endif %} value="{{ form.get('department', '') }}">
         </div>
         <div class="mb-3">
           <label for="password" class="form-label">Password</label>
-          <input type="password" class="form-control" id="password" name="password" minlength="8" required autocomplete="new-password">
+          <input type="password" class="form-control" id="password" name="password" minlength="8" required
+            autocomplete="new-password">
           <div class="form-text">At least 8 characters.</div>
         </div>
         <div class="mb-3">
           <label for="confirm_password" class="form-label">Confirm password</label>
-          <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8" required autocomplete="new-password">
+          <input type="password" class="form-control" id="confirm_password" name="confirm_password" minlength="8"
+            required autocomplete="new-password">
         </div>
         <button type="submit" class="btn btn-primary w-100">Register</button>
       </form>

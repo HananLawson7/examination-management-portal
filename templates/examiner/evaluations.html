@@ -1,1 +1,3 @@
-{% extends "base.html" %}{% block content %}<h1>Evaluations</h1>{% for r in rows %}<div class="card p-3 mb-2">{{ r.student }} — {{ r.exam }} <a href="{{ url_for('examiner.evaluate_booking',booking_id=r.id) }}">{{ 'Edit evaluation' if r.evaluated else 'Evaluate' }}</a></div>{% else %}<p>No bookings.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}{% block content %}<h1>Evaluations</h1>{% for r in rows %}<div class="card p-3 mb-2">{{
+    r.student }} — {{ r.exam }} <a href="{{ url_for('examiner.evaluate_booking',booking_id=r.id) }}">{{ 'Edit
+        evaluation' if r.evaluated else 'Evaluate' }}</a></div>{% else %}<p>No bookings.</p>{% endfor %}{% endblock %}

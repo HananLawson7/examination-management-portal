@@ -1,3 +1,29 @@
 {% extends "base.html" %}{% block title %}All Bookings{% endblock %}{% block content %}
-<h1 class="h3 mb-3">All Bookings</h1><form method="get" class="input-group mb-3"><input class="form-control" name="q" value="{{ q }}" placeholder="Search by student, email, examination or booking ID"><button class="btn btn-outline-primary">Search</button></form>
-<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>ID</th><th>Student</th><th>Examination</th><th>Slot</th><th>Examiner</th><th>Status</th></tr></thead><tbody>{% for b in bookings %}<tr><td>{{ b.id }}</td><td>{{ b.student_name }}<br><small>{{ b.email }}</small></td><td>{{ b.exam_name }}</td><td>{{ b.slot_date }} {{ b.start_time }}–{{ b.end_time }}</td><td>{{ b.examiner_name }}</td><td>{{ b.status }}</td></tr>{% else %}<tr><td colspan="6">No matching bookings.</td></tr>{% endfor %}</tbody></table></div><a href="{{ url_for('admin.dashboard') }}">Back to dashboard</a>{% endblock %}
+<h1 class="h3 mb-3">All Bookings</h1>
+<form method="get" class="input-group mb-3"><input class="form-control" name="q" value="{{ q }}"
+        placeholder="Search by student, email, examination or booking ID"><button
+        class="btn btn-outline-primary">Search</button></form>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Student</th>
+                <th>Examination</th>
+                <th>Slot</th>
+                <th>Examiner</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>{% for b in bookings %}<tr>
+                <td>{{ b.id }}</td>
+                <td>{{ b.student_name }}<br><small>{{ b.email }}</small></td>
+                <td>{{ b.exam_name }}</td>
+                <td>{{ b.slot_date }} {{ b.start_time }}–{{ b.end_time }}</td>
+                <td>{{ b.examiner_name }}</td>
+                <td>{{ b.status }}</td>
+            </tr>{% else %}<tr>
+                <td colspan="6">No matching bookings.</td>
+            </tr>{% endfor %}</tbody>
+    </table>
+</div><a href="{{ url_for('admin.dashboard') }}">Back to dashboard</a>{% endblock %}

@@ -1,11 +1,72 @@
 {% extends "base.html" %}{% block title %}Examiner Management{% endblock %}{% block content %}
 <h1 class="h3 mb-3">Examiner Approval & Assignments</h1>
-<div class="table-responsive"><table class="table table-striped align-middle"><thead><tr><th>Name</th><th>Email</th><th>Department</th><th>Status</th><th>Approval</th><th>Assign to exam</th></tr></thead><tbody>
-{% for x in examiners %}<tr><td>{{ x.name }}</td><td>{{ x.email }}</td><td>{{ x.department or '—' }}</td><td>{{ x.status }}</td><td>
-{% if x.status=='pending' %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id" value="{{ x.id }}"><button class="btn btn-sm btn-success" name="action" value="approve">Approve</button></form>
-{% elif x.status=='active' %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id" value="{{ x.id }}"><button class="btn btn-sm btn-outline-danger" name="action" value="deactivate">Deactivate</button></form>
-{% else %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id" value="{{ x.id }}"><button class="btn btn-sm btn-outline-success" name="action" value="activate">Activate</button></form>{% endif %}
-</td><td>{% if x.status=='active' %}<form method="post" class="d-flex gap-1"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id" value="{{ x.id }}"><select class="form-select form-select-sm" name="exam_id" required><option value="">Choose exam</option>{% for e in exams %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select><button class="btn btn-sm btn-primary" name="action" value="assign">Assign</button></form>{% endif %}</td></tr>{% else %}<tr><td colspan="6">No examiner accounts.</td></tr>{% endfor %}
-</tbody></table></div>
-<h2 class="h5 mt-4">Current assignments</h2><table class="table table-sm"><thead><tr><th>Examiner</th><th>Examination</th><th>Status</th><th></th></tr></thead><tbody>{% for a in assignments %}<tr><td>{{ a.examiner_name }}</td><td>{{ a.exam_name }}</td><td>{{ 'Active' if a.is_active else 'Inactive' }}</td><td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id" value="{{ a.examiner_id }}"><input type="hidden" name="exam_id" value="{{ a.exam_id }}"><button class="btn btn-sm btn-outline-secondary" name="action" value="unassign">Deactivate assignment</button></form></td></tr>{% else %}<tr><td colspan="4">No assignments yet.</td></tr>{% endfor %}</tbody></table>
+<div class="table-responsive">
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Department</th>
+                <th>Status</th>
+                <th>Approval</th>
+                <th>Assign to exam</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for x in examiners %}<tr>
+                <td>{{ x.name }}</td>
+                <td>{{ x.email }}</td>
+                <td>{{ x.department or '—' }}</td>
+                <td>{{ x.status }}</td>
+                <td>
+                    {% if x.status=='pending' %}<form method="post"><input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}"><input type="hidden" name="examiner_id"
+                            value="{{ x.id }}"><button class="btn btn-sm btn-success" name="action"
+                            value="approve">Approve</button></form>
+                    {% elif x.status=='active' %}<form method="post"><input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}"><input type="hidden" name="examiner_id"
+                            value="{{ x.id }}"><button class="btn btn-sm btn-outline-danger" name="action"
+                            value="deactivate">Deactivate</button></form>
+                    {% else %}<form method="post"><input type="hidden" name="csrf_token"
+                            value="{{ csrf_token() }}"><input type="hidden" name="examiner_id"
+                            value="{{ x.id }}"><button class="btn btn-sm btn-outline-success" name="action"
+                            value="activate">Activate</button></form>{% endif %}
+                </td>
+                <td>{% if x.status=='active' %}<form method="post" class="d-flex gap-1"><input type="hidden"
+                            name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="examiner_id"
+                            value="{{ x.id }}"><select class="form-select form-select-sm" name="exam_id" required>
+                            <option value="">Choose exam</option>{% for e in exams %}<option value="{{ e.id }}">{{
+                                e.name }}</option>{% endfor %}
+                        </select><button class="btn btn-sm btn-primary" name="action" value="assign">Assign</button>
+                    </form>{% endif %}</td>
+            </tr>{% else %}<tr>
+                <td colspan="6">No examiner accounts.</td>
+            </tr>{% endfor %}
+        </tbody>
+    </table>
+</div>
+<h2 class="h5 mt-4">Current assignments</h2>
+<table class="table table-sm">
+    <thead>
+        <tr>
+            <th>Examiner</th>
+            <th>Examination</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>{% for a in assignments %}<tr>
+            <td>{{ a.examiner_name }}</td>
+            <td>{{ a.exam_name }}</td>
+            <td>{{ 'Active' if a.is_active else 'Inactive' }}</td>
+            <td>
+                <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input
+                        type="hidden" name="examiner_id" value="{{ a.examiner_id }}"><input type="hidden" name="exam_id"
+                        value="{{ a.exam_id }}"><button class="btn btn-sm btn-outline-secondary" name="action"
+                        value="unassign">Deactivate assignment</button></form>
+            </td>
+        </tr>{% else %}<tr>
+            <td colspan="4">No assignments yet.</td>
+        </tr>{% endfor %}</tbody>
+</table>
 <a href="{{ url_for('admin.dashboard') }}">Back to dashboard</a>{% endblock %}

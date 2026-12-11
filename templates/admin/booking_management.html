@@ -1,1 +1,10 @@
-{% extends "base.html" %}{% block content %}<h1 class="h3">Reschedule bookings</h1>{% for r in rows %}<form method="post" class="card p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="booking_id" value="{{ r.id }}"><p>{{ r.student }} — {{ r.exam }} (slot {{ r.slot_id }})</p><select class="form-select mb-2" name="slot_id" required><option value="">Select replacement slot</option>{% for s in slots if s.exam_id==r.exam_id and s.id!=r.slot_id %}<option value="{{ s.id }}">{{ s.slot_date }} {{ s.start_time }} — {{ s.examiner }} ({{ s.available_seats }} seats)</option>{% endfor %}</select><button class="btn btn-primary">Reschedule</button></form>{% else %}<p>No active bookings.</p>{% endfor %}{% endblock %}
+{% extends "base.html" %}{% block content %}<h1 class="h3">Reschedule bookings</h1>{% for r in rows %}<form
+    method="post" class="card p-3 mb-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input
+        type="hidden" name="booking_id" value="{{ r.id }}">
+    <p>{{ r.student }} — {{ r.exam }} (slot {{ r.slot_id }})</p><select class="form-select mb-2" name="slot_id"
+        required>
+        <option value="">Select replacement slot</option>{% for s in slots if s.exam_id==r.exam_id and s.id!=r.slot_id
+        %}<option value="{{ s.id }}">{{ s.slot_date }} {{ s.start_time }} — {{ s.examiner }} ({{ s.available_seats }}
+            seats)</option>{% endfor %}
+    </select><button class="btn btn-primary">Reschedule</button>
+</form>{% else %}<p>No active bookings.</p>{% endfor %}{% endblock %}
